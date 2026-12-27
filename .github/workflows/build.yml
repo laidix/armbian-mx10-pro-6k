@@ -1,0 +1,46 @@
+name: Build image
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Debian or Ubuntu release
+        default: trixie
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - name: Build
+        env:
+          RELEASE: ${{ inputs.release || 'trixie' }}
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mx10-pro-6k-image
+          path: |
+            build/output/images/*.img.xz
+            build/output/images/*.sha
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: build/output/logs
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          gh release create "$GITHUB_REF_NAME" build/output/images/*.img.xz build/output/images/*.sha --prerelease --title "MX10 Pro 6K $GITHUB_REF_NAME" --notes "Experimental, unofficial image. Read the README before installing to eMMC."
