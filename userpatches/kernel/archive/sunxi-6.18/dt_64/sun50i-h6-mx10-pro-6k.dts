@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * MX10 Pro 6K TV box, board MXQ-H6-D4-V2.0
+ *
+ * Based on the Tanix TX6 device tree,
+ * Copyright (c) 2019 Jernej Skrabec <jernej.skrabec@siol.net>
+ * and the Inovato Quadra device tree,
+ * Copyright (c) 2023 Gunjan Gupta <gunjan@armbian.com>
+ */
+
+/dts-v1/;
+
+#include "sun50i-h6-tanix.dtsi"
+
+/ {
+	model = "MX10 Pro 6K";
+	compatible = "mxq,mx10-pro-6k", "allwinner,sun50i-h6";
+
+	aliases {
+		ethernet1 = &xr819;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led-0 {
+			label = "red";
+			gpios = <&r_pio 0 4 GPIO_ACTIVE_HIGH>; /* PL4 */
+		};
+
+		led-1 {
+			label = "blue";
+			gpios = <&r_pio 0 7 GPIO_ACTIVE_HIGH>; /* PL7 */
+			default-state = "on";
+		};
+	};
+};
+
+&i2s1 {
+	status = "okay";
+};
+
+&mmc1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&mmc1_pins>;
+
+	xr819: wifi@1 {
+		compatible = "xradio,xr819";
+		reg = <1>;
+		interrupt-parent = <&r_pio>;
+		interrupts = <1 0 IRQ_TYPE_EDGE_RISING>; /* PM0 */
+		interrupt-names = "host-wake";
+	};
+};
+
+&mmc2 {
+	/delete-property/ mmc-hs200-1_8v;
+	max-frequency = <25000000>;
+};
+
+&sound_hdmi {
+	status = "okay";
+};
+
+&wifi_pwrseq {
+	post-power-on-delay-ms = <200>;
+};
